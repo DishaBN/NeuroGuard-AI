@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroGuard AI | Hackathon Winner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        body { background: #050505; color: white; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .accent-glow { box-shadow: 0 0 30px rgba(0, 242, 255, 0.15); }
+    </style>
+</head>
+<body>
+    <div id="loader" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="tracking-[0.5em] text-cyan-400 animate-pulse text-xs">INITIALIZING_NEURAL_LINK</p>
+    </div>
+
+    <main class="min-h-screen p-8">
+        <nav class="max-w-7xl mx-auto flex justify-between items-center p-6 glass rounded-3xl mb-10 opacity-0" id="nav">
+            <h1 class="text-2xl font-black italic tracking-tighter">NEURO<span class="text-cyan-400">GUARD</span></h1>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest">System Status</p>
+                    <p class="text-xs text-green-400 font-bold">ONLINE & SECURED</p>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-4 glass p-8 rounded-3xl opacity-0 accent-glow" id="form-card">
+                <h2 class="text-xl font-bold mb-6">Patient Bio-Input</h2>
+                <form id="healthForm" class="space-y-6">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 uppercase tracking-widest mb-2">Subject Name</label>
+                        <input type="text" id="name" required class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:outline-none focus:border-cyan-400 transition" placeholder="Enter Full Name">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 uppercase tracking-widest mb-2">Stress Level Index</label>
+                        <input type="number" id="stress" required min="1" max="100" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl focus:outline-none focus:border-cyan-400 transition" placeholder="0 - 100">
+                    </div>
+                    <button type="submit" class="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-black py-4 rounded-xl transition-all active:scale-95 uppercase tracking-widest text-sm">
+                        Analyze & Store
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-8 glass p-8 rounded-3xl opacity-0" id="data-card">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-xl font-bold italic underline decoration-cyan-500 underline-offset-8">Live Neural Feed</h2>
+                    <span class="px-3 py-1 bg-cyan-500/10 text-cyan-400 text-[10px] rounded-full border border-cyan-500/20">ENCRYPTED STREAM</span>
+                </div>
+                <div id="feed" class="space-y-4">
+                    </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Animations
+        window.addEventListener('load', () => {
+            gsap.to("#loader", { opacity: 0, duration: 1, delay: 1.5, onComplete: () => document.getElementById('loader').remove() });
+            gsap.to("#nav", { opacity: 1, y: 10, duration: 1, delay: 1.8 });
+            gsap.to("#form-card", { opacity: 1, x: 10, duration: 1, delay: 2 });
+            gsap.to("#data-card", { opacity: 1, x: -10, duration: 1, delay: 2.2 });
+        });
+
+        // Form Handling
+        document.getElementById('healthForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('name').value,
+                stressScore: document.getElementById('stress').value
+            };
+
+            const response = await fetch('http://localhost:5000/api/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                document.getElementById('healthForm').reset();
+                fetchLogs();
+            }
+        });
+
+        // Fetch Logs from MongoDB
+        async function fetchLogs() {
+            const res = await fetch('http://localhost:5000/api/stats');
+            const items = await res.json();
+            const feed = document.getElementById('feed');
+            feed.innerHTML = items.map(item => `
+                <div class="p-4 bg-white/5 border border-white/10 rounded-2xl flex justify-between items-center hover:bg-white/10 transition cursor-default">
+                    <div>
+                        <p class="text-xs text-cyan-400 font-mono tracking-tighter">ID: ${item._id.slice(-6)}</p>
+                        <p class="font-bold">${item.name}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xl font-black text-white">${item.stressScore}%</p>
+                        <p class="text-[9px] text-gray-500 uppercase">${new Date(item.timestamp).toLocaleTimeString()}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+        fetchLogs();
+    </script>
+</body>
+</html>
